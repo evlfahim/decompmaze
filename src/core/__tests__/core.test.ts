@@ -314,3 +314,96 @@ describe('generateMaze movement rules', () => {
     expect(generateMaze(map, 1)).toEqual([{ x: 0, y: 0 }]);
   });
 });
+
+describe('reference path regression: diagonal and wrap maps', () => {
+  const wrapMap = parseMap(JSON.stringify({
+    name: 'wrap-only', width: 8, height: 4, gridLock: true, diagonals: false, wrap: true,
+    tiles: [
+      '########',
+      '#S..#..#',
+      '#.#..#E#',
+      '....#...',
+    ],
+  }));
+  // wrap map with diagonals enabled
+  const diagWrapMap = parseMap(JSON.stringify({
+    name: 'diag-wrap-regression', width: 8, height: 6, gridLock: false, diagonals: true, wrap: true,
+    tiles: [
+      '########',
+      '#S..#..#',
+      '#.#..#.#',
+      '....#...',
+      '#.#..#.#',
+      '########',
+    ],
+  }));
+  const seeds = [1, 2, 3, 7, 42, 99, 1234, 9999];
+
+  function assertValidPath(map: ParsedMap, path: Point[]) {
+    expect(path.length).toBeGreaterThan(1);
+    expect(path[0]).toEqual({ x: 1, y: 1 });
+    // end must be the E tile if present, else last point must be open
+    const endTile = map.tiles.flatMap((row, y) => row.split('').map((ch, x) => ch === 'E' ? { x, y } : null)).find(Boolean) as Point | undefined;
+    if (endTile) expect(path[path.length - 1]).toEqual(endTile);
+    for (const p of path) {
+      expect(p.x).toBeGreaterThanOrEqual(0);
+      expect(p.x).toBeLessThan(map.width);
+      expect(p.y).toBeGreaterThanOrEqual(0);
+      expect(p.y).toBeLessThan(map.height);
+      expect(map.tiles[p.y][p.x]).not.toBe('#');
+    }
+    expect(replayable(map, path)).toBe(true);
+  }
+
+  it('wrap-only map: reference path is valid and non-degenerate', () => {
+    for (const seed of seeds) {
+      const path = generateMaze(wrapMap, seed);
+      assertValidPath(wrapMap, path);
+      expect(path.length).toBeGreaterThan(2);
+    }
+  });
+
+  it('wrap-only map: path uses wrap (edge-crossing step) and stays orthogonal', () => {
+    let sawWrap = false;
+    for (const seed of seeds) {
+      const path = generateMaze(wrapMap, seed);
+      for (let i = 1; i < path.length; i++) {
+        const dx = Math.abs(path[i].x - path[i - 1].x), dy = Math.abs(path[i].y - path[i - 1].y);
+        const wrapped = dx > 1 || dy > 1;
+        if (wrapped) {
+          expect(dx === 0 || dy === 0).toBe(true); // wrap step is still orthogonal
+          sawWrap = true;
+        } else {
+          expect(dx + dy).toBe(1); // gridLock: orthogonal only
+        }
+      }
+    }
+    expect(sawWrap).toBe(true);
+  });
+
+  it('diagonal+wrap map: reference path is valid and non-degenerate', () => {
+    for (const seed of seeds) {
+      const path = generateMaze(diagWrapMap, seed);
+      assertValidPath(diagWrapMap, path);
+      expect(path.length).toBeGreaterThan(2);
+    }
+  });
+
+  it('diagonal+wrap map: path uses at least one diagonal or wrap across seeds', () => {
+    let sawDiag = false, sawWrap = false;
+    for (const seed of seeds) {
+      const path = generateMaze(diagWrapMap, seed);
+      for (let i = 1; i < path.length; i++) {
+        const dx = Math.abs(path[i].x - path[i - 1].x), dy = Math.abs(path[i].y - path[i - 1].y);
+        if (dx > 1 || dy > 1) sawWrap = true;
+        else if (dx === 1 && dy === 1) sawDiag = true;
+      }
+    }
+    expect(sawDiag).toBe(true);
+    expect(sawWrap).toBe(true);
+  });
+
+  it('diagonal+wrap map: deterministic across seeds', () => {
+    for (const seed of seeds) expect(generateMaze(diagWrapMap, seed)).toEqual(generateMaze(diagWrapMap, seed));
+  });
+});
