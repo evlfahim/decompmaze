@@ -160,3 +160,17 @@ describe('tileIndexFor', () => {
     expect(tileIndexFor(' ')).toBe(2);
   });
 });
+
+import { exportRun, parseRun } from '../index';
+
+describe('exportRun / parseRun', () => {
+  it('round-trips a run record', () => {
+    const run = { mapId: 'sample', seed: 1, path: [{ x: 1, y: 1 }, { x: 2, y: 1 }], score: 0.5, finalMatch: false, steps: 1, timestamp: '2026-12-01T00:00:00Z' };
+    const parsed = parseRun(exportRun(run));
+    expect(parsed).toEqual(run);
+  });
+  it('rejects invalid run JSON', () => {
+    expect(() => parseRun('{}')).toThrow();
+    expect(() => parseRun('{"mapId":"m","seed":"x","path":[]}')).toThrow();
+  });
+});

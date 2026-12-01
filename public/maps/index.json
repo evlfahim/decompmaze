@@ -1,0 +1,4 @@
+[
+  { "id": "sample", "name": "Sample Decompiled", "file": "sample.json" },
+  { "id": "diagonal", "name": "Diagonal Wrap", "file": "diagonal.json" }
+]

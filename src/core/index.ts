@@ -160,7 +160,7 @@ export function scoreRun(path: Point[], reference: Point[]): number {
 }
 
 export function renderManifest(): { name: string; version: string; exports: string[] } {
-  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'parseTileset', 'generateMaze', 'step', 'scoreRun', 'scoreRunDetailed', 'renderManifest', 'tileIndexFor'] };
+  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'parseTileset', 'generateMaze', 'step', 'scoreRun', 'scoreRunDetailed', 'renderManifest', 'tileIndexFor', 'exportRun', 'parseRun'] };
 }
 
 export interface TilesetManifest {
@@ -208,4 +208,40 @@ export function tileIndexFor(ch: string): number {
   if (ch === 'S') return 3;
   if (ch === 'E') return 4;
   return 2;
+}
+
+export interface RunRecord {
+  mapId: string;
+  seed: number;
+  path: Point[];
+  score: number;
+  finalMatch: boolean;
+  steps: number;
+  timestamp: string;
+}
+
+export function exportRun(run: RunRecord): string {
+  return JSON.stringify(run, null, 2);
+}
+
+export function parseRun(json: string): RunRecord {
+  const data = JSON.parse(json);
+  if (!data || typeof data !== 'object') throw new Error('run must be an object');
+  if (typeof data.mapId !== 'string' || !data.mapId) throw new Error('run mapId required');
+  if (!Number.isInteger(data.seed)) throw new Error('run seed must be an integer');
+  if (!Array.isArray(data.path)) throw new Error('run path must be an array');
+  const path = data.path.map((p: any) => {
+    const x = Number(p?.x), y = Number(p?.y);
+    if (!Number.isInteger(x) || !Number.isInteger(y)) throw new Error('run path point must have integer x/y');
+    return { x, y };
+  });
+  return {
+    mapId: data.mapId,
+    seed: data.seed,
+    path,
+    score: Number(data.score) || 0,
+    finalMatch: data.finalMatch === true,
+    steps: Number.isInteger(data.steps) ? data.steps : Math.max(0, path.length - 1),
+    timestamp: typeof data.timestamp === 'string' ? data.timestamp : '',
+  };
 }

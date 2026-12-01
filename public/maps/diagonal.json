@@ -1,0 +1,19 @@
+{
+  "name": "diagonal-wrap",
+  "width": 10,
+  "height": 8,
+  "gridLock": false,
+  "diagonals": true,
+  "wrap": true,
+  "tileset": "sample",
+  "tiles": [
+    "##########",
+    "#S....#..#",
+    "#.##..#..#",
+    "#....#...#",
+    "#.##.#.#.#",
+    "#....#...#",
+    "#.#...#.E#",
+    "##########"
+  ]
+}
