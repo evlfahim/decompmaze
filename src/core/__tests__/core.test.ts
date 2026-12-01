@@ -191,8 +191,8 @@ describe('plugin init', () => {
     const mapJson = JSON.stringify({ name: 't', width: 4, height: 4, gridLock: true, diagonals: false, wrap: false, tiles: ['####','#S.#','#..#','####'] });
     const tsJson = JSON.stringify({ name: 't', image: '', tileSize: 16, columns: 8, palette: ['#000'], tiles: [{ id: 0, name: 'empty' }] });
     const fakeFetch = async (url: string) => ({
-      text: async () => url.includes('/maps/') ? mapJson : tsJson,
-      json: async () => JSON.parse(url.includes('/maps/') ? mapJson : tsJson),
+      text: async () => url.includes('maps/') ? mapJson : tsJson,
+      json: async () => JSON.parse(url.includes('maps/') ? mapJson : tsJson),
     });
     const container = {
       innerHTML: '',
@@ -405,5 +405,37 @@ describe('reference path regression: diagonal and wrap maps', () => {
 
   it('diagonal+wrap map: deterministic across seeds', () => {
     for (const seed of seeds) expect(generateMaze(diagWrapMap, seed)).toEqual(generateMaze(diagWrapMap, seed));
+  });
+});
+
+import { resolveAssetUrl } from '../index';
+
+describe('resolveAssetUrl', () => {
+  it('joins relative paths with baseUrl', () => {
+    expect(resolveAssetUrl('/sub/', 'maps/a.json')).toBe('/sub/maps/a.json');
+    expect(resolveAssetUrl('/sub', '/maps/a.json')).toBe('/sub/maps/a.json');
+    expect(resolveAssetUrl('', 'maps/a.json')).toBe('maps/a.json');
+  });
+  it('leaves absolute URLs and data URIs untouched', () => {
+    expect(resolveAssetUrl('/sub/', 'https://cdn.example.com/x.png')).toBe('https://cdn.example.com/x.png');
+    expect(resolveAssetUrl('/sub/', 'data:image/png;base64,AA')).toBe('data:image/png;base64,AA');
+  });
+});
+
+describe('plugin baseUrl', () => {
+  it('fetches maps/tilesets relative to baseUrl', async () => {
+    const mapJson = JSON.stringify({ name: 't', width: 2, height: 2, gridLock: true, diagonals: false, wrap: false, tileset: 't', tiles: ['##','#S'] });
+    const tsJson = JSON.stringify({ name: 't', image: 'tilesets/t.png', tileSize: 16, columns: 8, palette: ['#000'], tiles: [{ id: 0, name: 'empty' }] });
+    const urls: string[] = [];
+    const fakeFetch = async (url: string) => {
+      urls.push(url);
+      return { text: async () => url.includes('maps/') ? mapJson : tsJson, json: async () => JSON.parse(url.includes('maps/') ? mapJson : tsJson) };
+    };
+    const container = { innerHTML: '', addEventListener() {}, removeEventListener() {}, querySelector: () => null } as unknown as HTMLElement;
+    const instance = init(container, { maps: [{ id: 't', name: 'T', file: 't.json' }], baseUrl: '/host/sub/', fetchImpl: fakeFetch });
+    await instance.ready;
+    expect(urls[0]).toBe('/host/sub/maps/t.json');
+    expect(urls[1]).toBe('/host/sub/tilesets/t.json');
+    instance.destroy();
   });
 });

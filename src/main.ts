@@ -1,4 +1,4 @@
-import { parseMap, parseTileset, generateMaze, step, scoreRun, scoreRunDetailed, renderManifest, exportRun } from './core';
+import { parseMap, parseTileset, generateMaze, step, scoreRun, scoreRunDetailed, renderManifest, exportRun, resolveAssetUrl } from './core';
 import type { ParsedMap, Point, RunRecord } from './core';
 import { drawMaze, loadTilesetImage } from './ui/render';
 
@@ -14,6 +14,8 @@ interface GameState {
   tileset: import('./core').TilesetManifest | null;
   image: HTMLImageElement | null;
 }
+
+const BASE = (import.meta.env?.BASE_URL as string | undefined) ?? '/';
 
 let state: GameState | null = null;
 let maps: MapEntry[] = [];
@@ -146,15 +148,15 @@ function bindControls() {
 async function loadMap(mapId: string, seed = 1) {
   const entry = maps.find(m => m.id === mapId);
   if (!entry) return;
-  const res = await fetch(`/maps/${entry.file}`);
+  const res = await fetch(resolveAssetUrl(BASE, `maps/${entry.file}`));
   const map = parseMap(await res.text());
   let tileset = null;
   let image: HTMLImageElement | null = null;
   if (map.tileset) {
     try {
-      const tsRes = await fetch(`/tilesets/${map.tileset}.json`);
+      const tsRes = await fetch(resolveAssetUrl(BASE, `tilesets/${map.tileset}.json`));
       tileset = parseTileset(await tsRes.text());
-      if (tileset.image) image = await loadTilesetImage(tileset.image);
+      if (tileset.image) image = await loadTilesetImage(resolveAssetUrl(BASE, tileset.image));
     } catch {
       console.warn('tileset load failed, using palette fallback');
     }
@@ -172,7 +174,7 @@ async function loadMap(mapId: string, seed = 1) {
 async function main() {
   const app = document.querySelector<HTMLDivElement>('#app')!;
   try {
-    const res = await fetch('/maps/index.json');
+    const res = await fetch(resolveAssetUrl(BASE, 'maps/index.json'));
     maps = await res.json();
   } catch {
     maps = [{ id: 'sample', name: 'Sample Decompiled', file: 'sample.json' }];

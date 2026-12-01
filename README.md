@@ -53,6 +53,7 @@ const instance = init(document.getElementById('maze-host')!, {
     onError: (err) => console.error(err),
   },
   fetchImpl: (url) => fetch(url), // injectable for tests/hosts
+  baseUrl: '/host/sub/', // asset base for maps/tilesets/images (default '')
 });
 
 await instance.ready;
@@ -69,7 +70,7 @@ To ship as a plugin:
 
 1. Keep `src/core` free of DOM/canvas imports (it already is).
 2. Ship the core package plus `plugin.json` with `init(container, options)`, `destroy()`, and the optional event hooks.
-3. Mount the same core inside any host page or game shell via `init()` — the host supplies the container element and optionally the map list, seed, and `fetchImpl`.
+3. Mount the same core inside any host page or game shell via `init()` — the host supplies the container element and optionally the map list, seed, `fetchImpl`, and `baseUrl`. All asset URLs (maps, tileset manifests, sprite images) are resolved against `baseUrl` via `resolveAssetUrl()`, so the plugin works from any sub-path or host origin.
 
 ## Project layout
 

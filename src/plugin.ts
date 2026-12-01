@@ -2,7 +2,7 @@
 // The core (src/core) stays DOM-free; this file is the only DOM-touching entry.
 import {
   parseMap, parseTileset, generateMaze, step, scoreRun, scoreRunDetailed,
-  renderManifest,
+  renderManifest, resolveAssetUrl,
 } from './core';
 import type { ParsedMap, Point, RunRecord, TilesetManifest } from './core';
 import { drawMaze, loadTilesetImage } from './ui/render';
@@ -23,6 +23,7 @@ export interface PluginOptions {
   seed?: number;
   events?: PluginEvents;
   fetchImpl?: (url: string) => Promise<{ text(): Promise<string>; json(): Promise<unknown> }>;
+  baseUrl?: string;
 }
 
 export interface PluginState {
@@ -58,6 +59,7 @@ export function init(container: HTMLElement, options: PluginOptions = {}): Plugi
   const events = options.events ?? {};
   const maps = options.maps ?? DEFAULT_MAPS;
   const fetchImpl = options.fetchImpl ?? ((url: string) => fetch(url));
+  const baseUrl = options.baseUrl ?? '';
   const seed = options.seed ?? 1;
   const mapId = options.mapId ?? maps[0]?.id ?? 'sample';
 
@@ -196,16 +198,16 @@ export function init(container: HTMLElement, options: PluginOptions = {}): Plugi
     try {
       const entry = maps.find(m => m.id === mapId) ?? maps[0];
       if (!entry) throw new Error('no maps provided');
-      const res = await fetchImpl(`/maps/${entry.file}`);
+      const res = await fetchImpl(resolveAssetUrl(baseUrl, `maps/${entry.file}`));
       const map = parseMap(await res.text());
       let tileset: TilesetManifest | null = null;
       let image: HTMLImageElement | null = null;
       if (map.tileset) {
         try {
-          const tsRes = await fetchImpl(`/tilesets/${map.tileset}.json`);
+          const tsRes = await fetchImpl(resolveAssetUrl(baseUrl, `tilesets/${map.tileset}.json`));
           tileset = parseTileset(await tsRes.text());
           if (tileset.image && typeof Image !== 'undefined') {
-            image = await loadTilesetImage(tileset.image).catch(() => null);
+            image = await loadTilesetImage(resolveAssetUrl(baseUrl, tileset.image)).catch(() => null);
           }
         } catch (e) {
           console.warn('tileset load failed, using palette fallback', e);

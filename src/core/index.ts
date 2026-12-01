@@ -180,7 +180,7 @@ export function scoreRun(path: Point[], reference: Point[]): number {
 }
 
 export function renderManifest(): { name: string; version: string; exports: string[] } {
-  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'parseTileset', 'generateMaze', 'step', 'scoreRun', 'scoreRunDetailed', 'renderManifest', 'tileIndexFor', 'exportRun', 'parseRun'] };
+  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'parseTileset', 'generateMaze', 'step', 'scoreRun', 'scoreRunDetailed', 'renderManifest', 'tileIndexFor', 'exportRun', 'parseRun', 'resolveAssetUrl'] };
 }
 
 export interface TilesetManifest {
@@ -264,4 +264,16 @@ export function parseRun(json: string): RunRecord {
     steps: Number.isInteger(data.steps) ? data.steps : Math.max(0, path.length - 1),
     timestamp: typeof data.timestamp === 'string' ? data.timestamp : '',
   };
+}
+
+// Resolve an asset path (map/tileset/image) against a base URL.
+// Absolute paths ("/x") are rebased onto baseUrl; relative paths are joined.
+export function resolveAssetUrl(baseUrl: string, path: string): string {
+  const raw = (baseUrl ?? '').trim();
+  const base = raw.replace(/\/+$/, '');
+  const p = (path ?? '').replace(/^\/+/, '');
+  if (!p) return raw || './';
+  if (raw === '/') return '/' + p;
+  if (/^(https?:)?\/\//.test(path) || /^data:/.test(path) || /^blob:/.test(path)) return path;
+  return base ? `${base}/${p}` : p;
 }
