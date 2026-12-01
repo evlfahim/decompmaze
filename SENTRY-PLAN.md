@@ -32,7 +32,7 @@ Keep src/core free of DOM/canvas imports and export a pure API (parseMap, genera
 - [x] 4. Implement movement rules from source-port metadata: grid, diagonals, wrap, solid tiles
 - [x] 5. Implement accuracy scoring against a reference port trace
 - [x] 6. Render maze in canvas using tileset sprites, palette, and tile IDs
-- [ ] 7. Add keyboard/touch controls and HUD showing accuracy and source-port metadata
+- [x] 7. Add keyboard/touch controls and HUD showing accuracy and source-port metadata
 - [ ] 8. Add map picker, seeded replay, and run export
 - [ ] 9. Add plugin API: pure core exports and a plugin manifest
 - [ ] 10. Add accessibility: focus order, contrast, reduced motion, ARIA labels
