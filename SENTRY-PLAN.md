@@ -26,7 +26,7 @@ Plain web app: TypeScript + Vite + Vitest, no paid services; core in src/core, U
 Keep src/core free of DOM/canvas imports and export a pure API (parseMap, generateMaze, step, scoreRun, renderManifest); wrap it as a plugin by shipping the core package plus a manifest with init(container), destroy(), and optional events, then mount the same core inside any host page or game shell.
 
 ## Steps
-- [ ] 1. Scaffold Vite TypeScript app with Vitest and a src/core module; run npm test
+- [x] 1. Scaffold Vite TypeScript app with Vitest and a src/core module; run npm test
 - [ ] 2. Add sample decompiled map JSON and tileset manifest; add parser tests
 - [ ] 3. Implement deterministic seeded maze generation from map bounds and tile rules
 - [ ] 4. Implement movement rules from source-port metadata: grid, diagonals, wrap, solid tiles
