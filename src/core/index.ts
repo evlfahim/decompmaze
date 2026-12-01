@@ -31,18 +31,68 @@ export function parseMap(json: string): ParsedMap {
   };
 }
 
-export function generateMaze(meta: MapMeta, seed: number): Point[] {
-  // deterministic stub: returns a straight path from (0,0) to (w-1,h-1)
-  void seed;
-  const path: Point[] = [];
-  let x = 0, y = 0;
-  path.push({ x, y });
-  while (x < meta.width - 1 || y < meta.height - 1) {
-    if (x < meta.width - 1) x++;
-    else y++;
-    path.push({ x, y });
+export function generateMaze(meta: MapMeta & { tiles?: string[] }, seed: number): Point[] {
+  const rng = mulberry32(seed);
+  const tiles = meta.tiles && meta.tiles.length ? meta.tiles : null;
+  const isOpen = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= meta.width || y >= meta.height) return false;
+    if (!tiles) return true;
+    return tiles[y][x] !== '#';
+  };
+  let start: Point | null = null, end: Point | null = null;
+  if (tiles) {
+    for (let y = 0; y < meta.height; y++) for (let x = 0; x < meta.width; x++) {
+      const ch = tiles[y][x];
+      if (ch === 'S') start = { x, y };
+      if (ch === 'E') end = { x, y };
+    }
   }
+  if (!start) { for (let y = 0; y < meta.height && !start; y++) for (let x = 0; x < meta.width && !start; x++) if (isOpen(x, y)) start = { x, y }; }
+  if (!end) { for (let y = meta.height - 1; y >= 0 && !end; y--) for (let x = meta.width - 1; x >= 0 && !end; x--) if (isOpen(x, y)) end = { x, y }; }
+  if (!start || !end) return start ? [start] : [];
+
+  const key = (x: number, y: number) => x + ',' + y;
+  const dirs = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+  // seeded randomized DFS from start to end
+  const prev = new Map<string, string>();
+  const seen = new Set([key(start.x, start.y)]);
+  const stack: Point[] = [start];
+  while (stack.length) {
+    const cur = stack[stack.length - 1];
+    if (cur.x === end.x && cur.y === end.y) break;
+    const options = dirs
+      .map(d => ({ x: cur.x + d.x, y: cur.y + d.y }))
+      .filter(p => isOpen(p.x, p.y) && !seen.has(key(p.x, p.y)));
+    // seeded shuffle
+    for (let i = options.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [options[i], options[j]] = [options[j], options[i]];
+    }
+    if (!options.length) { stack.pop(); continue; }
+    const next = options[0];
+    seen.add(key(next.x, next.y));
+    prev.set(key(next.x, next.y), key(cur.x, cur.y));
+    stack.push(next);
+  }
+  if (!seen.has(key(end.x, end.y))) return [start, end];
+  const path: Point[] = [];
+  let cur: string | undefined = key(end.x, end.y);
+  while (cur) {
+    const [x, y] = cur.split(',').map(Number);
+    path.push({ x, y });
+    cur = prev.get(cur);
+  }
+  path.reverse();
   return path;
+}
+
+function mulberry32(a: number) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
 }
 
 export function step(meta: MapMeta, pos: Point, dir: 'up'|'down'|'left'|'right'|'up-left'|'up-right'|'down-left'|'down-right'): Point {

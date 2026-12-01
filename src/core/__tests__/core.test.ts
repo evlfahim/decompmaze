@@ -72,3 +72,26 @@ describe('parseTileset', () => {
     expect(() => parseTileset(JSON.stringify({ name: 'x', tileSize: 0, columns: 8, palette: [], tiles: [] }))).toThrow();
   });
 });
+
+describe('generateMaze with tiles', () => {
+  const map = parseMap(JSON.stringify({
+    width: 5, height: 5, tiles: ['S...#', '###.#', '#...#', '#.#.#', '#..E#'],
+  }));
+  it('is deterministic and respects walls', () => {
+    const a = generateMaze(map, 7), b = generateMaze(map, 7);
+    expect(a).toEqual(b);
+    for (const p of a) expect(map.tiles[p.y][p.x]).not.toBe('#');
+  });
+  it('starts at S and ends at E', () => {
+    const path = generateMaze(map, 7);
+    expect(path[0]).toEqual({ x: 0, y: 0 });
+    expect(path[path.length - 1]).toEqual({ x: 3, y: 4 });
+  });
+  it('produces a connected path', () => {
+    const path = generateMaze(map, 7);
+    for (let i = 1; i < path.length; i++) {
+      const d = Math.abs(path[i].x - path[i-1].x) + Math.abs(path[i].y - path[i-1].y);
+      expect(d).toBe(1);
+    }
+  });
+});
