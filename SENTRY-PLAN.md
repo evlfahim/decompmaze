@@ -41,4 +41,4 @@ Keep src/core free of DOM/canvas imports and export a pure API (parseMap, genera
 - [x] 13. Make generateMaze and the reference path honor diagonals, wrap, and solid/blocked tiles, with tests for the diagonal-wrap map
 - [x] 14. Add regression tests asserting the reference path is valid and non-degenerate for diagonal and wrap maps
 - [x] 15. Make plugin asset URLs base-aware (relative to container/host or configurable baseUrl) instead of hard-coded absolute paths
-- [ ] 16. Re-run npm test/build/lint and verify the diagonal-wrap reference path and plugin embed from a sub-path
+- [x] 16. Re-run npm test/build/lint and verify the diagonal-wrap reference path and plugin embed from a sub-path
