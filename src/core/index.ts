@@ -34,45 +34,70 @@ export function parseMap(json: string): ParsedMap {
 export function generateMaze(meta: MapMeta & { tiles?: string[] }, seed: number): Point[] {
   const rng = mulberry32(seed);
   const tiles = meta.tiles && meta.tiles.length ? meta.tiles : null;
+  const W = meta.width, H = meta.height;
+  const wrap = meta.wrap === true;
+  const norm = (x: number, y: number): Point => wrap
+    ? { x: ((x % W) + W) % W, y: ((y % H) + H) % H }
+    : { x, y };
+  const inBounds = (x: number, y: number) => wrap || (x >= 0 && y >= 0 && x < W && y < H);
   const isOpen = (x: number, y: number) => {
-    if (x < 0 || y < 0 || x >= meta.width || y >= meta.height) return false;
+    if (!inBounds(x, y)) return false;
     if (!tiles) return true;
-    return tiles[y][x] !== '#';
+    const ch = tiles[y]?.[x];
+    return ch !== undefined && ch !== '#';
   };
   let start: Point | null = null, end: Point | null = null;
   if (tiles) {
-    for (let y = 0; y < meta.height; y++) for (let x = 0; x < meta.width; x++) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const ch = tiles[y][x];
       if (ch === 'S') start = { x, y };
       if (ch === 'E') end = { x, y };
     }
   }
-  if (!start) { for (let y = 0; y < meta.height && !start; y++) for (let x = 0; x < meta.width && !start; x++) if (isOpen(x, y)) start = { x, y }; }
-  if (!end) { for (let y = meta.height - 1; y >= 0 && !end; y--) for (let x = meta.width - 1; x >= 0 && !end; x--) if (isOpen(x, y)) end = { x, y }; }
+  if (!start) { for (let y = 0; y < H && !start; y++) for (let x = 0; x < W && !start; x++) if (isOpen(x, y)) start = { x, y }; }
+  if (!end) { for (let y = H - 1; y >= 0 && !end; y--) for (let x = W - 1; x >= 0 && !end; x--) if (isOpen(x, y)) end = { x, y }; }
   if (!start || !end) return start ? [start] : [];
 
+  const diagAllowed = meta.diagonals === true && meta.gridLock === false;
+  const dirs = [
+    { x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 },
+  ];
+  if (diagAllowed) dirs.push({ x: 1, y: 1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: -1, y: -1 });
+
   const key = (x: number, y: number) => x + ',' + y;
-  const dirs = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
-  // seeded randomized DFS from start to end
+  const neighbors = (p: Point): Point[] => {
+    const out: Point[] = [];
+    for (const d of dirs) {
+      const np = norm(p.x + d.x, p.y + d.y);
+      if (!inBounds(p.x + d.x, p.y + d.y)) continue;
+      if (!isOpen(np.x, np.y)) continue;
+      const diag = d.x !== 0 && d.y !== 0;
+      if (diag) {
+        const ox = norm(p.x + d.x, p.y), oy = norm(p.x, p.y + d.y);
+        if (!isOpen(ox.x, ox.y) && !isOpen(oy.x, oy.y)) continue;
+      }
+      out.push(np);
+    }
+    return out;
+  };
+
+  // seeded randomized BFS-ish: BFS shortest path (deterministic), seeded shuffle of neighbor order
   const prev = new Map<string, string>();
   const seen = new Set([key(start.x, start.y)]);
-  const stack: Point[] = [start];
-  while (stack.length) {
-    const cur = stack[stack.length - 1];
+  const queue: Point[] = [start];
+  while (queue.length) {
+    const cur = queue.shift()!;
     if (cur.x === end.x && cur.y === end.y) break;
-    const options = dirs
-      .map(d => ({ x: cur.x + d.x, y: cur.y + d.y }))
-      .filter(p => isOpen(p.x, p.y) && !seen.has(key(p.x, p.y)));
-    // seeded shuffle
+    const options = neighbors(cur).filter(p => !seen.has(key(p.x, p.y)));
     for (let i = options.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
       [options[i], options[j]] = [options[j], options[i]];
     }
-    if (!options.length) { stack.pop(); continue; }
-    const next = options[0];
-    seen.add(key(next.x, next.y));
-    prev.set(key(next.x, next.y), key(cur.x, cur.y));
-    stack.push(next);
+    for (const next of options) {
+      seen.add(key(next.x, next.y));
+      prev.set(key(next.x, next.y), key(cur.x, cur.y));
+      queue.push(next);
+    }
   }
   if (!seen.has(key(end.x, end.y))) return [start, end];
   const path: Point[] = [];
@@ -121,8 +146,8 @@ export function step(meta: MapMeta & { tiles?: string[] }, pos: Point, dir: 'up'
     };
     if (solid(nx, ny)) return { ...pos };
     if (diag) {
-      // no corner cutting: both orthogonal neighbors must be open
-      if (solid(nx, pos.y) || solid(pos.x, ny)) return { ...pos };
+      // no corner cutting: block only when both orthogonal neighbors are solid
+      if (solid(nx, pos.y) && solid(pos.x, ny)) return { ...pos };
     }
   }
   return { x: nx, y: ny };

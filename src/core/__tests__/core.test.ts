@@ -215,3 +215,45 @@ describe('plugin init', () => {
     instance.destroy();
   });
 });
+
+describe('generateMaze diagonal-wrap map', () => {
+  const map = parseMap(JSON.stringify({
+    name: 'diagonal-wrap', width: 10, height: 8, gridLock: false, diagonals: true, wrap: true,
+    tiles: [
+      '##########',
+      '#S....#..#',
+      '#.##..#..#',
+      '#....#...#',
+      '#.##.#.#.#',
+      '#....#...#',
+      '#.#...#.E#',
+      '##########',
+    ],
+  }));
+  it('produces a non-degenerate path', () => {
+    const path = generateMaze(map, 1);
+    expect(path.length).toBeGreaterThan(2);
+  });
+  it('starts at S and ends at E', () => {
+    const path = generateMaze(map, 1);
+    expect(path[0]).toEqual({ x: 1, y: 1 });
+    expect(path[path.length - 1]).toEqual({ x: 8, y: 6 });
+  });
+  it('uses diagonals and wrap-valid steps', () => {
+    const path = generateMaze(map, 1);
+    for (let i = 1; i < path.length; i++) {
+      const dx = Math.abs(path[i].x - path[i-1].x), dy = Math.abs(path[i].y - path[i-1].y);
+      const wrapped = dx > 1 || dy > 1;
+      const ddx = wrapped ? Math.min(dx, map.width - dx) : dx;
+      const ddy = wrapped ? Math.min(dy, map.height - dy) : dy;
+      expect(ddx + ddy).toBeLessThanOrEqual(2);
+      expect(ddx).toBeLessThanOrEqual(1);
+      expect(ddy).toBeLessThanOrEqual(1);
+      expect(ddx + ddy).toBeGreaterThanOrEqual(1);
+      expect(map.tiles[path[i].y][path[i].x]).not.toBe('#');
+    }
+  });
+  it('is deterministic', () => {
+    expect(generateMaze(map, 7)).toEqual(generateMaze(map, 7));
+  });
+});
