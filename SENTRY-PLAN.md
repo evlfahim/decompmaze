@@ -37,4 +37,4 @@ Keep src/core free of DOM/canvas imports and export a pure API (parseMap, genera
 - [x] 9. Add plugin API: pure core exports and a plugin manifest
 - [x] 10. Add accessibility: focus order, contrast, reduced motion, ARIA labels
 - [x] 11. Add local checks: npm test, npm run build, npm run lint
-- [ ] 12. Write README with how to run it and how to turn it into a plugin
+- [x] 12. Write README with how to run it and how to turn it into a plugin
