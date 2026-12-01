@@ -216,44 +216,101 @@ describe('plugin init', () => {
   });
 });
 
+import { DIRECTIONS } from '../index';
+import type { Point, ParsedMap } from '../index';
+
+// every consecutive pair must be reachable by one player step() under the map's rules
+function replayable(map: ParsedMap, path: Point[]): boolean {
+  for (let i = 1; i < path.length; i++) {
+    const ok = DIRECTIONS.some(dir => {
+      const p = step(map, path[i - 1], dir);
+      return p.x === path[i].x && p.y === path[i].y;
+    });
+    if (!ok) return false;
+  }
+  return true;
+}
+
 describe('generateMaze diagonal-wrap map', () => {
+  // mirrors public/maps/diagonal.json: the right half is only reachable through the
+  // row-3 wrap tunnel, and the two diagonal squeezes between walls are corner-cut blocked
   const map = parseMap(JSON.stringify({
     name: 'diagonal-wrap', width: 10, height: 8, gridLock: false, diagonals: true, wrap: true,
     tiles: [
       '##########',
       '#S....#..#',
       '#.##..#..#',
-      '#....#...#',
+      '.....#....',
       '#.##.#.#.#',
       '#....#...#',
       '#.#...#.E#',
       '##########',
     ],
   }));
-  it('produces a non-degenerate path', () => {
-    const path = generateMaze(map, 1);
-    expect(path.length).toBeGreaterThan(2);
+  const seeds = [1, 2, 7, 42, 1234];
+
+  it('produces a non-degenerate path from S to E', () => {
+    for (const seed of seeds) {
+      const path = generateMaze(map, seed);
+      expect(path.length).toBeGreaterThan(2);
+      expect(path[0]).toEqual({ x: 1, y: 1 });
+      expect(path[path.length - 1]).toEqual({ x: 8, y: 6 });
+    }
   });
-  it('starts at S and ends at E', () => {
-    const path = generateMaze(map, 1);
-    expect(path[0]).toEqual({ x: 1, y: 1 });
-    expect(path[path.length - 1]).toEqual({ x: 8, y: 6 });
+  it('never enters solid tiles', () => {
+    for (const seed of seeds) {
+      for (const p of generateMaze(map, seed)) expect(map.tiles[p.y][p.x]).not.toBe('#');
+    }
   });
-  it('uses diagonals and wrap-valid steps', () => {
-    const path = generateMaze(map, 1);
-    for (let i = 1; i < path.length; i++) {
-      const dx = Math.abs(path[i].x - path[i-1].x), dy = Math.abs(path[i].y - path[i-1].y);
-      const wrapped = dx > 1 || dy > 1;
-      const ddx = wrapped ? Math.min(dx, map.width - dx) : dx;
-      const ddy = wrapped ? Math.min(dy, map.height - dy) : dy;
-      expect(ddx + ddy).toBeLessThanOrEqual(2);
-      expect(ddx).toBeLessThanOrEqual(1);
-      expect(ddy).toBeLessThanOrEqual(1);
-      expect(ddx + ddy).toBeGreaterThanOrEqual(1);
-      expect(map.tiles[path[i].y][path[i].x]).not.toBe('#');
+  it('is replayable step-by-step with the player movement rules', () => {
+    for (const seed of seeds) expect(replayable(map, generateMaze(map, seed))).toBe(true);
+  });
+  it('is a shortest path that uses diagonals and wraps', () => {
+    for (const seed of seeds) {
+      const path = generateMaze(map, seed);
+      // 6 moves: (1,1)->(1,2)->(0,3)~wrap~(9,3)->...->(8,6); orthogonal-only would need 8
+      expect(path.length).toBe(7);
+      let diagonal = false, wrapped = false;
+      for (let i = 1; i < path.length; i++) {
+        const dx = Math.abs(path[i].x - path[i - 1].x), dy = Math.abs(path[i].y - path[i - 1].y);
+        if (dx > 1 || dy > 1) wrapped = true;
+        else if (dx === 1 && dy === 1) diagonal = true;
+      }
+      expect(diagonal).toBe(true);
+      expect(wrapped).toBe(true);
     }
   });
   it('is deterministic', () => {
     expect(generateMaze(map, 7)).toEqual(generateMaze(map, 7));
+  });
+  it('does not cut corners between two solid tiles', () => {
+    // (5,2)->(6,3) has both orthogonal neighbors solid
+    expect(step(map, { x: 5, y: 2 }, 'down-right')).toEqual({ x: 5, y: 2 });
+    for (const seed of seeds) {
+      const path = generateMaze(map, seed);
+      const cut = path.some((p, i) => i > 0 && path[i - 1].x === 5 && path[i - 1].y === 2 && p.x === 6 && p.y === 3);
+      expect(cut).toBe(false);
+    }
+  });
+});
+
+describe('generateMaze movement rules', () => {
+  it('stays orthogonal when gridLock is on even if diagonals are enabled', () => {
+    const map = parseMap(JSON.stringify({ width: 4, height: 4, gridLock: true, diagonals: true, tiles: ['S...', '....', '....', '...E'] }));
+    const path = generateMaze(map, 3);
+    expect(path.length).toBe(7);
+    for (let i = 1; i < path.length; i++) {
+      expect(Math.abs(path[i].x - path[i - 1].x) + Math.abs(path[i].y - path[i - 1].y)).toBe(1);
+    }
+  });
+  it('uses wrap to take the short way round', () => {
+    const map = parseMap(JSON.stringify({ width: 6, height: 1, wrap: true, tiles: ['S.#..E'] }));
+    const path = generateMaze(map, 1);
+    expect(path).toEqual([{ x: 0, y: 0 }, { x: 5, y: 0 }]);
+    expect(replayable(map, path)).toBe(true);
+  });
+  it('does not wrap when wrap is off', () => {
+    const map = parseMap(JSON.stringify({ width: 6, height: 1, tiles: ['S.#..E'] }));
+    expect(generateMaze(map, 1)).toEqual([{ x: 0, y: 0 }]);
   });
 });

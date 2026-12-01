@@ -35,13 +35,7 @@ export function generateMaze(meta: MapMeta & { tiles?: string[] }, seed: number)
   const rng = mulberry32(seed);
   const tiles = meta.tiles && meta.tiles.length ? meta.tiles : null;
   const W = meta.width, H = meta.height;
-  const wrap = meta.wrap === true;
-  const norm = (x: number, y: number): Point => wrap
-    ? { x: ((x % W) + W) % W, y: ((y % H) + H) % H }
-    : { x, y };
-  const inBounds = (x: number, y: number) => wrap || (x >= 0 && y >= 0 && x < W && y < H);
   const isOpen = (x: number, y: number) => {
-    if (!inBounds(x, y)) return false;
     if (!tiles) return true;
     const ch = tiles[y]?.[x];
     return ch !== undefined && ch !== '#';
@@ -58,30 +52,24 @@ export function generateMaze(meta: MapMeta & { tiles?: string[] }, seed: number)
   if (!end) { for (let y = H - 1; y >= 0 && !end; y--) for (let x = W - 1; x >= 0 && !end; x--) if (isOpen(x, y)) end = { x, y }; }
   if (!start || !end) return start ? [start] : [];
 
-  const diagAllowed = meta.diagonals === true && meta.gridLock === false;
-  const dirs = [
-    { x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 },
-  ];
-  if (diagAllowed) dirs.push({ x: 1, y: 1 }, { x: 1, y: -1 }, { x: -1, y: 1 }, { x: -1, y: -1 });
-
+  // neighbors come from step() itself, so the reference path obeys exactly the same
+  // grid-lock, diagonal, wrap, solid-tile and corner-cutting rules as the player
   const key = (x: number, y: number) => x + ',' + y;
   const neighbors = (p: Point): Point[] => {
     const out: Point[] = [];
-    for (const d of dirs) {
-      const np = norm(p.x + d.x, p.y + d.y);
-      if (!inBounds(p.x + d.x, p.y + d.y)) continue;
-      if (!isOpen(np.x, np.y)) continue;
-      const diag = d.x !== 0 && d.y !== 0;
-      if (diag) {
-        const ox = norm(p.x + d.x, p.y), oy = norm(p.x, p.y + d.y);
-        if (!isOpen(ox.x, ox.y) && !isOpen(oy.x, oy.y)) continue;
-      }
+    const found = new Set<string>();
+    for (const dir of DIRECTIONS) {
+      const np = step(meta, p, dir);
+      if (np.x === p.x && np.y === p.y) continue;
+      const k = key(np.x, np.y);
+      if (found.has(k)) continue;
+      found.add(k);
       out.push(np);
     }
     return out;
   };
 
-  // seeded randomized BFS-ish: BFS shortest path (deterministic), seeded shuffle of neighbor order
+  // seeded randomized BFS: shortest path under the movement rules, seeded shuffle of neighbor order
   const prev = new Map<string, string>();
   const seen = new Set([key(start.x, start.y)]);
   const queue: Point[] = [start];
@@ -99,7 +87,8 @@ export function generateMaze(meta: MapMeta & { tiles?: string[] }, seed: number)
       queue.push(next);
     }
   }
-  if (!seen.has(key(end.x, end.y))) return [start, end];
+  // unreachable end: return only the start rather than an invalid [start, end] jump
+  if (!seen.has(key(end.x, end.y))) return [start];
   const path: Point[] = [];
   let cur: string | undefined = key(end.x, end.y);
   while (cur) {
@@ -120,7 +109,13 @@ function mulberry32(a: number) {
   };
 }
 
-export function step(meta: MapMeta & { tiles?: string[] }, pos: Point, dir: 'up'|'down'|'left'|'right'|'up-left'|'up-right'|'down-left'|'down-right'): Point {
+export type Direction = 'up'|'down'|'left'|'right'|'up-left'|'up-right'|'down-left'|'down-right';
+
+export const DIRECTIONS: readonly Direction[] = [
+  'right', 'left', 'down', 'up', 'down-right', 'up-right', 'down-left', 'up-left',
+];
+
+export function step(meta: MapMeta & { tiles?: string[] }, pos: Point, dir: Direction): Point {
   const d: Record<string, Point> = {
     up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 },
     'up-left': { x: -1, y: -1 }, 'up-right': { x: 1, y: -1 }, 'down-left': { x: -1, y: 1 }, 'down-right': { x: 1, y: 1 },
