@@ -121,3 +121,30 @@ describe('step with solid tiles', () => {
     expect(step(m4, { x: 0, y: 0 }, 'left')).toEqual({ x: 2, y: 0 });
   });
 });
+
+import { scoreRunDetailed } from '../index';
+describe('scoreRunDetailed', () => {
+  const ref = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 2, y: 0 }];
+  it('perfect match', () => {
+    const d = scoreRunDetailed(ref, ref);
+    expect(d.accuracy).toBe(1); expect(d.efficiency).toBe(1); expect(d.finalMatch).toBe(true);
+  });
+  it('partial match and efficiency', () => {
+    const path = [{ x: 0, y: 0 }, { x: 9, y: 9 }, { x: 2, y: 0 }, { x: 3, y: 0 }];
+    const d = scoreRunDetailed(path, ref);
+    expect(d.match).toBe(2);
+    expect(d.accuracy).toBeCloseTo(2 / 3);
+    expect(d.efficiency).toBeCloseTo(3 / 4);
+    expect(d.finalMatch).toBe(false);
+  });
+  it('empty reference', () => {
+    expect(scoreRunDetailed([{ x: 0, y: 0 }], []).accuracy).toBe(0);
+  });
+  it('scoreRun is bounded 0..1 and rewards final match', () => {
+    const perfect = scoreRun(ref, ref);
+    expect(perfect).toBeGreaterThan(0.8);
+    expect(perfect).toBeLessThanOrEqual(1);
+    const bad = scoreRun([{ x: 9, y: 9 }], ref);
+    expect(bad).toBeLessThan(perfect);
+  });
+});

@@ -128,16 +128,39 @@ export function step(meta: MapMeta & { tiles?: string[] }, pos: Point, dir: 'up'
   return { x: nx, y: ny };
 }
 
-export function scoreRun(path: Point[], reference: Point[]): number {
-  if (reference.length === 0) return 0;
+export interface ScoreBreakdown {
+  accuracy: number;      // positional match ratio vs reference (0..1)
+  match: number;         // number of positions matching reference
+  pathLength: number;
+  referenceLength: number;
+  efficiency: number;    // referenceLength / pathLength (0..1), 1 = no extra steps
+  finalMatch: boolean;   // whether the final position matches the reference end
+}
+
+export function scoreRunDetailed(path: Point[], reference: Point[]): ScoreBreakdown {
+  if (reference.length === 0) return { accuracy: 0, match: 0, pathLength: path.length, referenceLength: 0, efficiency: 0, finalMatch: false };
   let match = 0;
   const n = Math.min(path.length, reference.length);
   for (let i = 0; i < n; i++) if (path[i].x === reference[i].x && path[i].y === reference[i].y) match++;
-  return match / reference.length;
+  const accuracy = match / reference.length;
+  const efficiency = path.length === 0 ? 0 : Math.min(1, reference.length / path.length);
+  const finalMatch = path.length > 0 && reference.length > 0 &&
+    path[path.length - 1].x === reference[reference.length - 1].x &&
+    path[path.length - 1].y === reference[reference.length - 1].y;
+  return { accuracy, match, pathLength: path.length, referenceLength: reference.length, efficiency, finalMatch };
+}
+
+export function scoreRun(path: Point[], reference: Point[]): number {
+  const d = scoreRunDetailed(path, reference);
+  if (d.referenceLength === 0) return 0;
+  // weighted: positional accuracy dominates, efficiency and final match add up to 0.2
+  const finalBonus = d.finalMatch ? 0.1 : 0;
+  const effBonus = 0.1 * d.efficiency;
+  return Math.min(1, d.accuracy * 0.8 + effBonus + finalBonus);
 }
 
 export function renderManifest(): { name: string; version: string; exports: string[] } {
-  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'parseTileset', 'generateMaze', 'step', 'scoreRun', 'renderManifest'] };
+  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'parseTileset', 'generateMaze', 'step', 'scoreRun', 'scoreRunDetailed', 'renderManifest'] };
 }
 
 export interface TilesetManifest {
