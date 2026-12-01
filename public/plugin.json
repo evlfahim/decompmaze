@@ -1,0 +1,16 @@
+{
+  "name": "decompmaze",
+  "version": "0.1.0",
+  "description": "Browser maze built from decompiled game maps — tileset fidelity and source-port accuracy as the playable mechanic",
+  "core": {
+    "name": "decompmaze-core",
+    "version": "0.1.0",
+    "exports": ["parseMap", "parseTileset", "generateMaze", "step", "scoreRun", "scoreRunDetailed", "renderManifest", "tileIndexFor", "exportRun", "parseRun"]
+  },
+  "entry": "src/plugin.ts",
+  "api": {
+    "init": "init(container, options?) => PluginInstance",
+    "destroy": "instance.destroy() or pluginManifest.destroy(instance)",
+    "events": ["onMove", "onReset", "onReplay", "onExport", "onError"]
+  }
+}

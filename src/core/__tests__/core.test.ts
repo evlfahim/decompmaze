@@ -174,3 +174,44 @@ describe('exportRun / parseRun', () => {
     expect(() => parseRun('{"mapId":"m","seed":"x","path":[]}')).toThrow();
   });
 });
+
+import { pluginManifest, init } from '../../plugin';
+
+describe('plugin manifest', () => {
+  it('exposes init/destroy and core exports', () => {
+    expect(pluginManifest.name).toBe('decompmaze');
+    expect(pluginManifest.core.exports).toContain('parseMap');
+    expect(typeof pluginManifest.init).toBe('function');
+    expect(typeof pluginManifest.destroy).toBe('function');
+  });
+});
+
+describe('plugin init', () => {
+  it('initializes with a stub fetch and moves', async () => {
+    const mapJson = JSON.stringify({ name: 't', width: 4, height: 4, gridLock: true, diagonals: false, wrap: false, tiles: ['####','#S.#','#..#','####'] });
+    const tsJson = JSON.stringify({ name: 't', image: '', tileSize: 16, columns: 8, palette: ['#000'], tiles: [{ id: 0, name: 'empty' }] });
+    const fakeFetch = async (url: string) => ({
+      text: async () => url.includes('/maps/') ? mapJson : tsJson,
+      json: async () => JSON.parse(url.includes('/maps/') ? mapJson : tsJson),
+    });
+    const container = {
+      innerHTML: '',
+      addEventListener() {}, removeEventListener() {},
+      querySelector: () => null,
+    } as any;
+    const events: string[] = [];
+    const instance = init(container, {
+      maps: [{ id: 't', name: 'T', file: 't.json' }],
+      seed: 1,
+      fetchImpl: fakeFetch,
+      events: { onMove: () => events.push('move') },
+    });
+    await instance.ready;
+    instance.move('right');
+    expect(events).toContain('move');
+    const state = instance.getState();
+    expect(state.mapId).toBe('t');
+    expect(state.path.length).toBeGreaterThan(1);
+    instance.destroy();
+  });
+});
