@@ -2,18 +2,51 @@
 
 A browser maze where every tile, collision, and turn rule comes from a decompiled game map — source-port accuracy is the playable mechanic, not a cosmetic theme.
 
-## Quick start
+## Screenshots
+
+No screenshots yet — drop PNGs into `docs/screenshots/` and reference them here, e.g.:
+
+```md
+![DecompMaze gameplay](docs/screenshots/gameplay.png)
+```
+
+## Why it is better than the alternatives
+
+| Approach | What it does | What it misses |
+| --- | --- | --- |
+| Generic procedural mazes | Generate a maze from a seed | Ignore game-specific tile rules (grid lock, diagonals, wrap, solid tiles) |
+| Tileset viewers | Show pixels from a tileset | Do not move like the source port |
+| Source-port demos | Faithful recreations | Not playable |
+| **DecompMaze** | Playable maze driven by decompiled map data | — |
+
+## Features
+
+- Import decompiled map JSON plus a tileset manifest (palette, tile size, columns, tile IDs)
+- Deterministic seeded maze generation constrained by source tiles
+- Movement rules derived from port metadata: grid lock, diagonals, wrap, solid/blocked tiles, corner-cutting
+- Accuracy score comparing your path and tile interactions against a reference port trace
+- Canvas rendering with sprite-sheet fidelity, palette, and tile IDs
+- Map picker, seeded replay, and run export (JSON)
+- Keyboard, touch, focus, reduced-motion, and ARIA support
+- Pure core logic separated from UI for plugin wrapping
+
+## Install and run
 
 ```sh
 npm install
 npm run dev      # dev server (Vite)
-npm test         # Vitest unit tests
+```
+
+Open the dev server URL and use the arrow keys / WASD (Q/E/Z/C for diagonals) to move. `R` resets, `P` replays the reference path, `Enter`/`Space` on buttons works too.
+
+## Tests
+
+```sh
+npm test         # Vitest unit tests (core logic)
 npm run build    # type-check + production build
 npm run lint     # ESLint
 npm run preview  # preview the production build
 ```
-
-Open the dev server URL and use the arrow keys / WASD (Q/E/Z/C for diagonals) to move. `R` resets, `P` replays the reference path, `Enter`/`Space` on buttons works too.
 
 ## How it works
 
@@ -35,7 +68,7 @@ Pick a map from the picker, set a seed, and play. `P` / Replay re-runs the refer
 The core is DOM-free and importable on its own:
 
 ```ts
-import { parseMap, parseTileset, generateMaze, step, scoreRun, scoreRunDetailed, renderManifest, tileIndexFor, exportRun, parseRun } from './src/core';
+import { parseMap, parseTileset, generateMaze, step, scoreRun, scoreRunDetailed, renderManifest, tileIndexFor, exportRun, parseRun, resolveAssetUrl } from './src/core';
 ```
 
 To embed DecompMaze in a host page or game shell, use the plugin wrapper (`src/plugin.ts`):
