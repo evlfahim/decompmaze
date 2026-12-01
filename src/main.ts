@@ -27,8 +27,8 @@ function findStart(map: ParsedMap): Point {
 
 function render() {
   if (!state) return;
-  const canvas = document.querySelector<HTMLCanvasElement>('#maze')!;
-  drawMaze(canvas, state.map, state.tileset, state.image, {
+  const canvasEl = document.querySelector<HTMLCanvasElement>('#maze')!;
+  drawMaze(canvasEl, state.map, state.tileset, state.image, {
     showPath: true, path: state.reference, showPlayer: true, player: state.player,
   });
   const breakdown = scoreRunDetailed(state.path, state.reference);
@@ -52,7 +52,12 @@ function render() {
     <span>tileset: ${state.map.tileset ?? 'none'}</span>
     <span>seed: ${state.seed}</span>`;
   const status = document.querySelector<HTMLElement>('#status')!;
-  status.textContent = breakdown.finalMatch ? 'Reached the end tile!' : 'Use arrow keys / WASD or the D-pad to move.';
+  const msg = breakdown.finalMatch ? 'Reached the end tile!' : 'Use arrow keys / WASD or the D-pad to move.';
+  status.textContent = msg;
+  const canvasEl2 = document.querySelector<HTMLCanvasElement>('#maze')!;
+  canvasEl2.setAttribute('aria-label', `Decompiled maze: ${state.map.name}, ${state.map.width} by ${state.map.height}. Player at column ${state.player.x + 1}, row ${state.player.y + 1}.`);
+  const sr = document.querySelector<HTMLElement>('#sr-status')!;
+  sr.textContent = `Moved to column ${state.player.x + 1}, row ${state.player.y + 1}. ${msg}`;
 }
 
 function move(dir: any) {
@@ -187,7 +192,8 @@ async function main() {
         <input id="seed" type="number" value="1" min="0" aria-label="Maze seed" />
       </div>
       <div id="meta" class="meta" aria-label="Source-port metadata"></div>
-      <canvas id="maze" role="img" aria-label="Decompiled maze"></canvas>
+      <canvas id="maze" role="img" aria-label="Decompiled maze" aria-describedby="meta status" tabindex="0"></canvas>
+      <p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
       <div id="hud" class="hud" aria-live="polite" aria-label="Accuracy HUD"></div>
       <p id="status" class="status" role="status"></p>
       <div class="controls" role="group" aria-label="Movement controls">
