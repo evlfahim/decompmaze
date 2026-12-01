@@ -95,3 +95,29 @@ describe('generateMaze with tiles', () => {
     }
   });
 });
+
+describe('step with solid tiles', () => {
+  const m = parseMap(JSON.stringify({ width: 4, height: 4, gridLock: false, diagonals: true, tiles: ['....', '...#', '..#.', '....'] }));
+  it('blocks movement into solid tiles', () => {
+    expect(step(m, { x: 3, y: 0 }, 'down')).toEqual({ x: 3, y: 0 });
+  });
+  it('blocks diagonal corner-cutting', () => {
+    // from (0,0) to (1,1): orthogonal neighbors (1,0) open, (0,1) open -> allowed
+    expect(step(m, { x: 0, y: 0 }, 'down-right')).toEqual({ x: 1, y: 1 });
+    // from (2,0) to (3,1): destination (3,1) is '#' -> blocked
+    expect(step(m, { x: 2, y: 0 }, 'down-right')).toEqual({ x: 2, y: 0 });
+  });
+  it('blocks diagonal when an orthogonal neighbor is solid', () => {
+    const m2 = parseMap(JSON.stringify({ width: 3, height: 3, diagonals: true, tiles: ['.#.', '#..', '...'] }));
+    // from (0,0) to (1,1): neighbor (1,0) is '#' -> blocked
+    expect(step(m2, { x: 0, y: 0 }, 'down-right')).toEqual({ x: 0, y: 0 });
+  });
+  it('gridLock rejects diagonals even when diagonals enabled', () => {
+    const m3 = parseMap(JSON.stringify({ width: 4, height: 4, gridLock: true, diagonals: true }));
+    expect(step(m3, { x: 1, y: 1 }, 'up-right')).toEqual({ x: 1, y: 1 });
+  });
+  it('wraps around solid-free map', () => {
+    const m4 = parseMap(JSON.stringify({ width: 3, height: 3, wrap: true, tiles: ['...', '...', '...'] }));
+    expect(step(m4, { x: 0, y: 0 }, 'left')).toEqual({ x: 2, y: 0 });
+  });
+});

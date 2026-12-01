@@ -95,7 +95,7 @@ function mulberry32(a: number) {
   };
 }
 
-export function step(meta: MapMeta, pos: Point, dir: 'up'|'down'|'left'|'right'|'up-left'|'up-right'|'down-left'|'down-right'): Point {
+export function step(meta: MapMeta & { tiles?: string[] }, pos: Point, dir: 'up'|'down'|'left'|'right'|'up-left'|'up-right'|'down-left'|'down-right'): Point {
   const d: Record<string, Point> = {
     up: { x: 0, y: -1 }, down: { x: 0, y: 1 }, left: { x: -1, y: 0 }, right: { x: 1, y: 0 },
     'up-left': { x: -1, y: -1 }, 'up-right': { x: 1, y: -1 }, 'down-left': { x: -1, y: 1 }, 'down-right': { x: 1, y: 1 },
@@ -103,7 +103,8 @@ export function step(meta: MapMeta, pos: Point, dir: 'up'|'down'|'left'|'right'|
   const delta = d[dir];
   if (!delta) throw new Error('unknown direction');
   const diag = delta.x !== 0 && delta.y !== 0;
-  if (diag && !meta.diagonals) return { ...pos };
+  // grid lock: movement locked to grid axes; diagonals only when unlocked and enabled
+  if (diag && (meta.gridLock || !meta.diagonals)) return { ...pos };
   let nx = pos.x + delta.x, ny = pos.y + delta.y;
   if (meta.wrap) {
     nx = (nx + meta.width) % meta.width;
@@ -111,6 +112,18 @@ export function step(meta: MapMeta, pos: Point, dir: 'up'|'down'|'left'|'right'|
   } else {
     nx = Math.max(0, Math.min(meta.width - 1, nx));
     ny = Math.max(0, Math.min(meta.height - 1, ny));
+  }
+  const tiles = meta.tiles;
+  if (tiles && tiles.length) {
+    const solid = (x: number, y: number) => {
+      const ch = tiles[y]?.[x];
+      return ch === undefined || ch === '#';
+    };
+    if (solid(nx, ny)) return { ...pos };
+    if (diag) {
+      // no corner cutting: both orthogonal neighbors must be open
+      if (solid(nx, pos.y) || solid(pos.x, ny)) return { ...pos };
+    }
   }
   return { x: nx, y: ny };
 }
