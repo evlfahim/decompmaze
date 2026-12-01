@@ -4,7 +4,7 @@ import { parseMap, generateMaze, step, scoreRun, renderManifest } from '../index
 describe('parseMap', () => {
   it('parses a valid map', () => {
     const m = parseMap(JSON.stringify({ name: 'test', width: 8, height: 6, gridLock: true, diagonals: false, wrap: true }));
-    expect(m).toEqual({ name: 'test', width: 8, height: 6, gridLock: true, diagonals: false, wrap: true });
+    expect(m).toEqual({ name: 'test', width: 8, height: 6, gridLock: true, diagonals: false, wrap: true, tileset: undefined, tiles: [] });
   });
   it('rejects invalid dimensions', () => {
     expect(() => parseMap(JSON.stringify({ width: 0, height: 6 }))).toThrow();
@@ -44,5 +44,31 @@ describe('scoreRun', () => {
 describe('renderManifest', () => {
   it('lists exports', () => {
     expect(renderManifest().exports).toContain('parseMap');
+  });
+});
+
+import { parseTileset } from '../index';
+
+describe('parseMap with tiles', () => {
+  it('parses tile rows and tileset ref', () => {
+    const m = parseMap(JSON.stringify({ name: 't', width: 3, height: 2, tileset: 'sample', tiles: ['###', '#.#'] }));
+    expect(m.tileset).toBe('sample');
+    expect(m.tiles).toEqual(['###', '#.#']);
+  });
+  it('rejects mismatched tile rows', () => {
+    expect(() => parseMap(JSON.stringify({ width: 3, height: 2, tiles: ['###'] }))).toThrow();
+    expect(() => parseMap(JSON.stringify({ width: 3, height: 2, tiles: ['###', '##'] }))).toThrow();
+  });
+});
+
+describe('parseTileset', () => {
+  it('parses a valid manifest', () => {
+    const t = parseTileset(JSON.stringify({ name: 'sample', image: '/x.png', tileSize: 16, columns: 8, palette: ['#000'], tiles: [{ id: 0, name: 'empty' }] }));
+    expect(t.name).toBe('sample');
+    expect(t.tiles[0]).toEqual({ id: 0, name: 'empty' });
+  });
+  it('rejects missing name and bad tileSize', () => {
+    expect(() => parseTileset(JSON.stringify({ tileSize: 16, columns: 8, palette: [], tiles: [] }))).toThrow();
+    expect(() => parseTileset(JSON.stringify({ name: 'x', tileSize: 0, columns: 8, palette: [], tiles: [] }))).toThrow();
   });
 });

@@ -1,0 +1,1 @@
+- 2026-12-01 19:22 Step 1 done: Scaffolded Vite + TypeScript + Vitest app (decompmaze). src/core/index.ts exports parseMap, generateMaze, step, scoreRun, renderManifest as a pure DOM-free module; 8 Vitest tests pass; npm run build succeeds. Replaced scaffold boilerplate with a minimal DecompMaze entry point and cleaned .gitignore back to the original.

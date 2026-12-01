@@ -9,18 +9,25 @@ export interface MapMeta {
   wrap: boolean;
 }
 
-export function parseMap(json: string): MapMeta {
+export function parseMap(json: string): ParsedMap {
   const data = JSON.parse(json);
   if (!data || typeof data !== 'object') throw new Error('map must be an object');
   const width = Number(data.width), height = Number(data.height);
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1)
     throw new Error('map width/height must be positive integers');
+  const tiles: string[] = Array.isArray(data.tiles) ? data.tiles.map(String) : [];
+  if (tiles.length > 0) {
+    if (tiles.length !== height) throw new Error('tiles row count must equal height');
+    for (const row of tiles) if (row.length !== width) throw new Error('each tile row must equal width');
+  }
   return {
     name: typeof data.name === 'string' ? data.name : 'untitled',
     width, height,
     gridLock: data.gridLock !== false,
     diagonals: data.diagonals === true,
     wrap: data.wrap === true,
+    tileset: typeof data.tileset === 'string' ? data.tileset : undefined,
+    tiles,
   };
 }
 
@@ -67,5 +74,44 @@ export function scoreRun(path: Point[], reference: Point[]): number {
 }
 
 export function renderManifest(): { name: string; version: string; exports: string[] } {
-  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'generateMaze', 'step', 'scoreRun', 'renderManifest'] };
+  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'parseTileset', 'generateMaze', 'step', 'scoreRun', 'renderManifest'] };
+}
+
+export interface TilesetManifest {
+  name: string;
+  image: string;
+  tileSize: number;
+  columns: number;
+  palette: string[];
+  tiles: { id: number; name: string }[];
+}
+
+export interface ParsedMap extends MapMeta {
+  tileset?: string;
+  tiles: string[];
+}
+
+export function parseTileset(json: string): TilesetManifest {
+  const data = JSON.parse(json);
+  if (!data || typeof data !== 'object') throw new Error('tileset must be an object');
+  if (typeof data.name !== 'string' || !data.name) throw new Error('tileset name required');
+  const tileSize = Number(data.tileSize);
+  if (!Number.isInteger(tileSize) || tileSize < 1) throw new Error('tileSize must be a positive integer');
+  const columns = Number(data.columns);
+  if (!Number.isInteger(columns) || columns < 1) throw new Error('columns must be a positive integer');
+  if (!Array.isArray(data.palette)) throw new Error('palette must be an array');
+  if (!Array.isArray(data.tiles)) throw new Error('tiles must be an array');
+  const tiles = data.tiles.map((t: any) => {
+    const id = Number(t.id);
+    if (!Number.isInteger(id)) throw new Error('tile id must be an integer');
+    if (typeof t.name !== 'string') throw new Error('tile name required');
+    return { id, name: t.name };
+  });
+  return {
+    name: data.name,
+    image: typeof data.image === 'string' ? data.image : '',
+    tileSize, columns,
+    palette: data.palette.map(String),
+    tiles,
+  };
 }

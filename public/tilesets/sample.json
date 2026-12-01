@@ -1,0 +1,14 @@
+{
+  "name": "sample",
+  "image": "/tilesets/sample.png",
+  "tileSize": 16,
+  "columns": 8,
+  "palette": ["#000000", "#1a1c2c", "#5d275d", "#b13e53", "#ef7d57", "#ffcd75", "#a7f070", "#38b764"],
+  "tiles": [
+    { "id": 0, "name": "empty" },
+    { "id": 1, "name": "wall" },
+    { "id": 2, "name": "floor" },
+    { "id": 3, "name": "start" },
+    { "id": 4, "name": "end" }
+  ]
+}

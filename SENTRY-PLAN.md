@@ -27,7 +27,7 @@ Keep src/core free of DOM/canvas imports and export a pure API (parseMap, genera
 
 ## Steps
 - [x] 1. Scaffold Vite TypeScript app with Vitest and a src/core module; run npm test
-- [ ] 2. Add sample decompiled map JSON and tileset manifest; add parser tests
+- [x] 2. Add sample decompiled map JSON and tileset manifest; add parser tests
 - [ ] 3. Implement deterministic seeded maze generation from map bounds and tile rules
 - [ ] 4. Implement movement rules from source-port metadata: grid, diagonals, wrap, solid tiles
 - [ ] 5. Implement accuracy scoring against a reference port trace
