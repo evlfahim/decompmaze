@@ -38,3 +38,7 @@ Keep src/core free of DOM/canvas imports and export a pure API (parseMap, genera
 - [x] 10. Add accessibility: focus order, contrast, reduced motion, ARIA labels
 - [x] 11. Add local checks: npm test, npm run build, npm run lint
 - [x] 12. Write README with how to run it and how to turn it into a plugin
+- [ ] 13. Make generateMaze and the reference path honor diagonals, wrap, and solid/blocked tiles, with tests for the diagonal-wrap map
+- [ ] 14. Add regression tests asserting the reference path is valid and non-degenerate for diagonal and wrap maps
+- [ ] 15. Make plugin asset URLs base-aware (relative to container/host or configurable baseUrl) instead of hard-coded absolute paths
+- [ ] 16. Re-run npm test/build/lint and verify the diagonal-wrap reference path and plugin embed from a sub-path
