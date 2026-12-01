@@ -187,7 +187,7 @@ export function parseTileset(json: string): TilesetManifest {
   if (!Number.isInteger(columns) || columns < 1) throw new Error('columns must be a positive integer');
   if (!Array.isArray(data.palette)) throw new Error('palette must be an array');
   if (!Array.isArray(data.tiles)) throw new Error('tiles must be an array');
-  const tiles = data.tiles.map((t: any) => {
+  const tiles = data.tiles.map((t: { id?: unknown; name?: unknown }) => {
     const id = Number(t.id);
     if (!Number.isInteger(id)) throw new Error('tile id must be an integer');
     if (typeof t.name !== 'string') throw new Error('tile name required');
@@ -230,7 +230,7 @@ export function parseRun(json: string): RunRecord {
   if (typeof data.mapId !== 'string' || !data.mapId) throw new Error('run mapId required');
   if (!Number.isInteger(data.seed)) throw new Error('run seed must be an integer');
   if (!Array.isArray(data.path)) throw new Error('run path must be an array');
-  const path = data.path.map((p: any) => {
+  const path = data.path.map((p: { x?: unknown; y?: unknown } | null) => {
     const x = Number(p?.x), y = Number(p?.y);
     if (!Number.isInteger(x) || !Number.isInteger(y)) throw new Error('run path point must have integer x/y');
     return { x, y };

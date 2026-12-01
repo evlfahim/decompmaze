@@ -198,7 +198,7 @@ describe('plugin init', () => {
       innerHTML: '',
       addEventListener() {}, removeEventListener() {},
       querySelector: () => null,
-    } as any;
+    } as unknown as HTMLElement;
     const events: string[] = [];
     const instance = init(container, {
       maps: [{ id: 't', name: 'T', file: 't.json' }],

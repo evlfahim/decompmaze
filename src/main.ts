@@ -11,7 +11,7 @@ interface GameState {
   reference: Point[];
   player: Point;
   path: Point[];
-  tileset: any;
+  tileset: import('./core').TilesetManifest | null;
   image: HTMLImageElement | null;
 }
 
@@ -60,7 +60,7 @@ function render() {
   sr.textContent = `Moved to column ${state.player.x + 1}, row ${state.player.y + 1}. ${msg}`;
 }
 
-function move(dir: any) {
+function move(dir: Parameters<typeof step>[2]) {
   if (!state) return;
   const next = step(state.map, state.player, dir);
   if (next.x !== state.player.x || next.y !== state.player.y) {
@@ -122,13 +122,13 @@ const keyMap: Record<string, string> = {
 
 function bindControls() {
   document.addEventListener('keydown', (e) => {
-    const dir = keyMap[e.key];
+    const dir = keyMap[e.key] as Parameters<typeof step>[2] | undefined;
     if (dir) { e.preventDefault(); move(dir); return; }
     if (e.key === 'r' || e.key === 'R') { e.preventDefault(); reset(); }
     if (e.key === 'p' || e.key === 'P') { e.preventDefault(); replay(); }
   });
   document.querySelectorAll<HTMLButtonElement>('[data-dir]').forEach(btn => {
-    btn.addEventListener('click', () => move(btn.dataset.dir));
+    btn.addEventListener('click', () => move(btn.dataset.dir as Parameters<typeof step>[2]));
   });
   document.querySelector<HTMLButtonElement>('#reset')?.addEventListener('click', reset);
   document.querySelector<HTMLButtonElement>('#replay')?.addEventListener('click', replay);
@@ -155,8 +155,8 @@ async function loadMap(mapId: string, seed = 1) {
       const tsRes = await fetch(`/tilesets/${map.tileset}.json`);
       tileset = parseTileset(await tsRes.text());
       if (tileset.image) image = await loadTilesetImage(tileset.image);
-    } catch (e) {
-      console.warn('tileset load failed, using palette fallback', e);
+    } catch {
+      console.warn('tileset load failed, using palette fallback');
     }
   }
   const reference = generateMaze(map, seed);
@@ -171,14 +171,13 @@ async function loadMap(mapId: string, seed = 1) {
 
 async function main() {
   const app = document.querySelector<HTMLDivElement>('#app')!;
-  let manifest;
   try {
     const res = await fetch('/maps/index.json');
     maps = await res.json();
-  } catch (e) {
+  } catch {
     maps = [{ id: 'sample', name: 'Sample Decompiled', file: 'sample.json' }];
   }
-  manifest = renderManifest();
+  const manifest = renderManifest();
 
   app.innerHTML = `
     <main>

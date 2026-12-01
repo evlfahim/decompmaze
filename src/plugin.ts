@@ -22,7 +22,7 @@ export interface PluginOptions {
   mapId?: string;
   seed?: number;
   events?: PluginEvents;
-  fetchImpl?: (url: string) => Promise<{ text(): Promise<string>; json(): Promise<any> }>;
+  fetchImpl?: (url: string) => Promise<{ text(): Promise<string>; json(): Promise<unknown> }>;
 }
 
 export interface PluginState {
@@ -129,7 +129,7 @@ export function init(container: HTMLElement, options: PluginOptions = {}): Plugi
 
   function move(dir: string) {
     if (!state || destroyed) return;
-    const next = step(state.map, state.player, dir as any);
+    const next = step(state.map, state.player, dir as Parameters<typeof step>[2]);
     if (next.x !== state.player.x || next.y !== state.player.y) {
       state.player = next;
       state.path.push({ ...next });
