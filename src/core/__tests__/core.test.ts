@@ -148,3 +148,15 @@ describe('scoreRunDetailed', () => {
     expect(bad).toBeLessThan(perfect);
   });
 });
+
+import { tileIndexFor } from '../index';
+
+describe('tileIndexFor', () => {
+  it('maps source characters to tileset tile IDs', () => {
+    expect(tileIndexFor('#')).toBe(1);
+    expect(tileIndexFor('S')).toBe(3);
+    expect(tileIndexFor('E')).toBe(4);
+    expect(tileIndexFor('.')).toBe(2);
+    expect(tileIndexFor(' ')).toBe(2);
+  });
+});

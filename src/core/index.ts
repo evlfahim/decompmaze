@@ -160,7 +160,7 @@ export function scoreRun(path: Point[], reference: Point[]): number {
 }
 
 export function renderManifest(): { name: string; version: string; exports: string[] } {
-  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'parseTileset', 'generateMaze', 'step', 'scoreRun', 'scoreRunDetailed', 'renderManifest'] };
+  return { name: 'decompmaze-core', version: '0.1.0', exports: ['parseMap', 'parseTileset', 'generateMaze', 'step', 'scoreRun', 'scoreRunDetailed', 'renderManifest', 'tileIndexFor'] };
 }
 
 export interface TilesetManifest {
@@ -200,4 +200,12 @@ export function parseTileset(json: string): TilesetManifest {
     palette: data.palette.map(String),
     tiles,
   };
+}
+
+// Pure tile-index mapping (tileset tile IDs): '#'->1 wall, 'S'->3 start, 'E'->4 end, else floor->2
+export function tileIndexFor(ch: string): number {
+  if (ch === '#') return 1;
+  if (ch === 'S') return 3;
+  if (ch === 'E') return 4;
+  return 2;
 }
